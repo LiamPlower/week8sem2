@@ -3,6 +3,8 @@ package ie.atu.week8oop.service;
 import ie.atu.week8oop.exception.ReservationConflictException;
 import ie.atu.week8oop.exception.ReservationNotFoundException;
 import ie.atu.week8oop.model.Reservation;
+import ie.atu.week8oop.repository.ReservationRepo;
+import ie.atu.week8oop.repository.ReservationRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -11,13 +13,17 @@ import java.util.List;
 @Service
 public class ReservationService {
 
-    private List<Reservation> reservations = new ArrayList<>();
-    private long nextId = 1;
+    private List<Reservation> reservations;
+    private final ReservationRepo reservationRepository;
+
+    public ReservationService(ReservationRepo reservationRepository) {
+        this.reservationRepository = reservationRepository;
+    }
+
 
     public Reservation addReservation(Reservation reservation) {
 
-        reservation.setReservationID(nextId++);
-
+        reservations = reservationRepository.findAll();
 
 
         for (Reservation existing : reservations) {
@@ -32,26 +38,21 @@ public class ReservationService {
                 int newEnd = newStart + reservation.getDurationHour();
 
                 if (existingStart < newEnd && newStart < existingEnd) {
-                    reservation.setReservationID(nextId--);
                     throw new ReservationConflictException("Time slot already booked");
                 }
             }
         }
-        reservations.add(reservation);
+
+        reservationRepository.save(reservation);
         return reservation;
     }
 
     public List<Reservation> getAllReservations() {
-        return reservations;
+
+        return reservationRepository.findAll();
     }
 
     public Reservation getReservationById(Long Id) {
-        for (Reservation reservation : reservations) {
-            Object id = null;
-            if (reservation.getReservationsId().equals(id)) {
-                return reservation;
-            }
-        }
-        throw new ReservationNotFoundException("Reservation not found");
+        return  reservationRepository.findById(Id).orElseThrow(() -> new ReservationNotFoundException("Reservation not found"));
     }
 }
